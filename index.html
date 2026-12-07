@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>グループ積立 満期シミュレーター</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+<div class="max-w-2xl mx-auto px-4 py-6">
+
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-teal-400">💰 グループ積立 満期シミュレーター</h1>
+    <p class="text-gray-400 text-sm mt-1">共同積立の満期受取額・利息・節税効果を試算</p>
+  </div>
+
+  <!-- Goal Presets -->
+  <div class="bg-gray-900 rounded-xl p-4 mb-4 border border-gray-800">
+    <div class="text-xs text-gray-400 mb-2">🎯 目標プリセット</div>
+    <div class="flex flex-wrap gap-2">
+      <button onclick="applyPreset(500000,12,3,'結婚式')" class="bg-pink-900 hover:bg-pink-800 text-pink-200 px-3 py-1 rounded-lg text-xs transition-colors">💍 結婚式 ¥50万</button>
+      <button onclick="applyPreset(200000,6,3,'旅行')" class="bg-blue-900 hover:bg-blue-800 text-blue-200 px-3 py-1 rounded-lg text-xs transition-colors">✈️ 旅行 ¥20万</button>
+      <button onclick="applyPreset(1000000,24,4,'車購入')" class="bg-yellow-900 hover:bg-yellow-800 text-yellow-200 px-3 py-1 rounded-lg text-xs transition-colors">🚗 車購入 ¥100万</button>
+      <button onclick="applyPreset(300000,12,5,'緊急資金')" class="bg-green-900 hover:bg-green-800 text-green-200 px-3 py-1 rounded-lg text-xs transition-colors">🛡️ 緊急資金 ¥30万</button>
+      <button onclick="applyPreset(5000000,60,5,'マイホーム')" class="bg-purple-900 hover:bg-purple-800 text-purple-200 px-3 py-1 rounded-lg text-xs transition-colors">🏠 マイホーム ¥500万</button>
+    </div>
+  </div>
+
+  <!-- Input Card -->
+  <div class="bg-gray-900 rounded-2xl p-5 mb-4 border border-gray-800">
+    <h2 class="text-sm font-semibold text-teal-400 mb-3">設定</h2>
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="participants">参加人数</label>
+        <div class="flex items-center gap-2">
+          <input id="participants" type="number" min="1" max="100" value="5"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-teal-500"
+            aria-label="参加人数" oninput="calculate()">
+          <span class="text-xs text-gray-500">人</span>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="monthlyPerPerson">月次積立額/人</label>
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-gray-500">¥</span>
+          <input id="monthlyPerPerson" type="number" min="100" step="1000" value="10000"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-teal-500"
+            aria-label="1人あたり月次積立額" oninput="calculate()">
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="duration">積立期間</label>
+        <div class="flex items-center gap-2">
+          <input id="duration" type="number" min="1" max="360" value="12"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-teal-500"
+            aria-label="積立期間（ヶ月）" oninput="calculate()">
+          <span class="text-xs text-gray-500">ヶ月</span>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="annualRate">年利率</label>
+        <div class="flex items-center gap-2">
+          <input id="annualRate" type="number" min="0" max="50" step="0.1" value="3.0"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-teal-500"
+            aria-label="年利率（%）" oninput="calculate()">
+          <span class="text-xs text-gray-500">%</span>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="taxRate">税率</label>
+        <div class="flex items-center gap-2">
+          <input id="taxRate" type="number" min="0" max="50" step="0.1" value="20.315"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-teal-500"
+            aria-label="税率（%）" oninput="calculate()">
+          <span class="text-xs text-gray-500">%</span>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="penaltyRate">途中解約ペナルティ</label>
+        <div class="flex items-center gap-2">
+          <input id="penaltyRate" type="range" min="0" max="30" step="0.5" value="5"
+            class="w-full accent-teal-500"
+            aria-label="途中解約ペナルティ率（%）" oninput="document.getElementById('penaltyDisplay').textContent=this.value+'%';calculate()">
+          <span id="penaltyDisplay" class="text-xs text-orange-400 w-10">5%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="bg-gray-900 rounded-2xl p-5 mb-4 border border-gray-800">
+    <h2 class="text-sm font-semibold text-teal-400 mb-4">📊 試算結果</h2>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-gray-800 rounded-xl p-3 col-span-2 text-center">
+        <div class="text-xs text-gray-400 mb-1">1人あたりの受取額（税引後）</div>
+        <div id="resultPerPerson" class="text-4xl font-black text-teal-400">--</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-400 mb-1">総積立プール</div>
+        <div id="resultPool" class="text-lg font-bold text-white">--</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-400 mb-1">獲得利息</div>
+        <div id="resultInterest" class="text-lg font-bold text-green-400">--</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-400 mb-1">税引後受取（全体）</div>
+        <div id="resultAfterTax" class="text-lg font-bold text-teal-300">--</div>
+      </div>
+      <div class="bg-gray-800 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-400 mb-1">途中解約時受取/人</div>
+        <div id="resultEarlyWithdraw" class="text-lg font-bold text-orange-400">--</div>
+      </div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="bg-gray-800 rounded-xl p-4 mb-4">
+      <div class="text-xs text-gray-400 mb-3 font-semibold">🏦 比較: 1人当たり満期受取額</div>
+      <div id="comparisonBars" class="space-y-2"></div>
+    </div>
+
+    <!-- Pie Chart -->
+    <div class="flex gap-4 items-start">
+      <div class="flex-shrink-0">
+        <div class="text-xs text-gray-400 mb-2 text-center">積立割合</div>
+        <canvas id="pieChart" width="120" height="120" aria-label="積立割合パイチャート" role="img"></canvas>
+      </div>
+      <div class="flex-1">
+        <div class="text-xs text-gray-400 mb-2 font-semibold">月次積立残高推移（12ヶ月プレビュー）</div>
+        <canvas id="lineChart" width="300" height="120" aria-label="月次積立残高推移" role="img"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenarios -->
+  <div class="bg-gray-900 rounded-2xl p-5 border border-gray-800">
+    <div class="flex justify-between items-center mb-3">
+      <h2 class="text-sm font-semibold text-teal-400">💾 シナリオ保存</h2>
+      <div class="flex gap-2">
+        <input id="scenarioName" type="text" placeholder="シナリオ名..."
+          class="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-teal-500 w-32"
+          aria-label="シナリオ名">
+        <button onclick="saveScenario()" class="bg-teal-800 hover:bg-teal-700 px-3 py-1 rounded-lg text-xs transition-colors">保存</button>
+      </div>
+    </div>
+    <div id="scenarioList" class="space-y-2 text-xs text-gray-400">保存済みシナリオなし</div>
+  </div>
+</div>
+
+<script>
+const LS_KEY = 'group_savings_scenarios';
+const COLORS = ['#14b8a6','#3b82f6','#f59e0b','#ec4899','#8b5cf6'];
+
+function applyPreset(totalGoal, months, people, label) {
+  const monthly = Math.ceil(totalGoal / months / people / 1000) * 1000;
+  document.getElementById('participants').value = people;
+  document.getElementById('monthlyPerPerson').value = monthly;
+  document.getElementById('duration').value = months;
+  document.getElementById('scenarioName').value = label;
+  calculate();
+}
+
+function getInputs() {
+  return {
+    n: parseInt(document.getElementById('participants').value) || 1,
+    monthly: parseFloat(document.getElementById('monthlyPerPerson').value) || 0,
+    months: parseInt(document.getElementById('duration').value) || 12,
+    rate: parseFloat(document.getElementById('annualRate').value) / 100 / 12,
+    taxRate: parseFloat(document.getElementById('taxRate').value) / 100,
+    penalty: parseFloat(document.getElementById('penaltyRate').value) / 100,
+  };
+}
+
+function fmt(n) { return '¥' + Math.round(n).toLocaleString('ja-JP'); }
+
+function calculateFV(monthly, months, monthlyRate) {
+  if (monthlyRate === 0) return monthly * months;
+  return monthly * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+}
+
+function calculate() {
+  const { n, monthly, months, rate, taxRate, penalty } = getInputs();
+  const monthlyTotal = monthly * n;
+  const fv = calculateFV(monthlyTotal, months, rate);
+  const principal = monthlyTotal * months;
+  const interest = fv - principal;
+  const tax = interest * taxRate;
+  const afterTax = fv - tax;
+  const perPerson = afterTax / n;
+
+  // Early withdrawal: half duration, with penalty on interest
+  const halfMonths = Math.ceil(months / 2);
+  const fvHalf = calculateFV(monthlyTotal, halfMonths, rate);
+  const principalHalf = monthlyTotal * halfMonths;
+  const interestHalf = fvHalf - principalHalf;
+  const penaltyAmt = interestHalf * penalty;
+  const earlyTotal = fvHalf - penaltyAmt;
+  const earlyPerPerson = earlyTotal / n;
+
+  // Comparisons
+  const bankRate = 0.001 / 12;
+  const bankFV = calculateFV(monthly, months, bankRate);
+  const investRate = 0.07 / 12;
+  const investFV = calculateFV(monthly, months, investRate);
+  const investInterest = investFV - monthly * months;
+  const investAfterTax = investFV - investInterest * taxRate;
+
+  document.getElementById('resultPerPerson').textContent = fmt(perPerson);
+  document.getElementById('resultPool').textContent = fmt(principal);
+  document.getElementById('resultInterest').textContent = fmt(interest);
+  document.getElementById('resultAfterTax').textContent = fmt(afterTax);
+  document.getElementById('resultEarlyWithdraw').textContent = fmt(earlyPerPerson);
+
+  renderComparison(perPerson, bankFV, investAfterTax);
+  renderPieChart(n);
+  renderLineChart(monthlyTotal, months, rate);
+}
+
+function renderComparison(groupPerPerson, bankFV, investAfterTax) {
+  const container = document.getElementById('comparisonBars');
+  const items = [
+    { label: 'グループ積立', value: groupPerPerson, color: '#14b8a6' },
+    { label: '銀行預金（0.1%）', value: bankFV, color: '#6b7280' },
+    { label: '個人投資（7%想定）', value: investAfterTax, color: '#f59e0b' },
+  ];
+  const max = Math.max(...items.map(i => i.value), 1);
+  container.innerHTML = '';
+  items.forEach(item => {
+    const pct = (item.value / max) * 100;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2';
+    row.innerHTML = `
+      <span class="text-xs text-gray-400 w-32 flex-shrink-0">${item.label}</span>
+      <div class="flex-1 bg-gray-700 rounded-full h-4">
+        <div class="h-4 rounded-full flex items-center justify-end pr-2 transition-all duration-500" style="width:${pct}%;background:${item.color}">
+          <span class="text-xs font-bold text-white whitespace-nowrap">${fmt(item.value)}</span>
+        </div>
+      </div>`;
+    container.appendChild(row);
+  });
+}
+
+function renderPieChart(n) {
+  const canvas = document.getElementById('pieChart');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 120, 120);
+  if (n < 2) {
+    ctx.fillStyle = COLORS[0];
+    ctx.beginPath(); ctx.arc(60,60,50,0,2*Math.PI); ctx.fill();
+    return;
+  }
+  const slice = (2 * Math.PI) / n;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.beginPath();
+    ctx.moveTo(60, 60);
+    ctx.arc(60, 60, 50, i * slice - Math.PI/2, (i+1) * slice - Math.PI/2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#111827';
+  ctx.beginPath(); ctx.arc(60,60,25,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${n}人`, 60, 64);
+}
+
+function renderLineChart(monthlyTotal, months, rate) {
+  const canvas = document.getElementById('lineChart');
+  const ctx = canvas.getContext('2d');
+  const W = 300, H = 120;
+  ctx.clearRect(0, 0, W, H);
+
+  const previewMonths = Math.min(months, 12);
+  const data = [];
+  let bal = 0;
+  for (let m = 1; m <= previewMonths; m++) {
+    bal = calculateFV(monthlyTotal, m, rate);
+    data.push(bal);
+  }
+  const maxVal = Math.max(...data, 1);
+  const pW = (W - 30) / previewMonths;
+  const pH = H - 25;
+
+  // Grid
+  ctx.strokeStyle = '#374151'; ctx.lineWidth = 1;
+  [0.25,0.5,0.75,1].forEach(f => {
+    const y = pH - f * pH + 10;
+    ctx.beginPath(); ctx.moveTo(25, y); ctx.lineTo(W, y); ctx.stroke();
+    ctx.fillStyle = '#6b7280'; ctx.font = '8px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(fmt(maxVal * f).replace('¥','').replace(/,/g,''), 22, y+3);
+  });
+
+  // Line
+  ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = 25 + (i + 0.5) * pW;
+    const y = pH - (v / maxVal) * (pH - 10) + 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Fill
+  ctx.fillStyle = 'rgba(20,184,166,0.15)';
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = 25 + (i + 0.5) * pW;
+    const y = pH - (v / maxVal) * (pH - 10) + 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(25 + (data.length - 0.5) * pW, pH + 10);
+  ctx.lineTo(25 + 0.5 * pW, pH + 10);
+  ctx.closePath(); ctx.fill();
+
+  // X labels
+  ctx.fillStyle = '#6b7280'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+  [1, Math.ceil(previewMonths/2), previewMonths].forEach(m => {
+    const x = 25 + (m - 0.5) * pW;
+    ctx.fillText(`${m}M`, x, H - 2);
+  });
+}
+
+function saveScenario() {
+  const name = document.getElementById('scenarioName').value.trim() || `シナリオ ${Date.now()}`;
+  const { n, monthly, months, rate, taxRate, penalty } = getInputs();
+  const scenarios = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  scenarios.unshift({ name, n, monthly, months, annualRate: (rate*12*100).toFixed(1), taxRate: (taxRate*100).toFixed(3), date: new Date().toLocaleDateString('ja-JP') });
+  if (scenarios.length > 10) scenarios.pop();
+  localStorage.setItem(LS_KEY, JSON.stringify(scenarios));
+  renderScenarios();
+}
+
+function loadScenario(s) {
+  document.getElementById('participants').value = s.n;
+  document.getElementById('monthlyPerPerson').value = s.monthly;
+  document.getElementById('duration').value = s.months;
+  document.getElementById('annualRate').value = s.annualRate;
+  document.getElementById('taxRate').value = s.taxRate;
+  calculate();
+}
+
+function renderScenarios() {
+  const scenarios = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+  const el = document.getElementById('scenarioList');
+  if (!scenarios.length) { el.textContent = '保存済みシナリオなし'; return; }
+  el.innerHTML = '';
+  scenarios.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2';
+    const info = document.createElement('div');
+    info.textContent = `${s.name} (${s.n}人・¥${s.monthly.toLocaleString('ja-JP')}/人・${s.months}ヶ月)`;
+    info.className = 'flex-1 text-gray-300';
+    const btn = document.createElement('button');
+    btn.textContent = '読込';
+    btn.className = 'text-teal-400 hover:text-teal-300 ml-3';
+    btn.onclick = () => loadScenario(s);
+    row.appendChild(info);
+    row.appendChild(btn);
+    el.appendChild(row);
+  });
+}
+
+calculate();
+renderScenarios();
+window.addEventListener('resize', calculate);
+</script>
+</body>
+</html>
